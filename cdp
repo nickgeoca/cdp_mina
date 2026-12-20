@@ -1,0 +1,63 @@
+notes
+
+inital state
+    mina price=$1.00
+bad party swaps to $0.20
+    mina price=$0.20
+    u1(d=50, c=100)                           ,,, u2(usd=100, mina=100),,, u3(usd=100, mina=100) 
+ -> u1(d=50, c=0, f1->(usd=20,c=100,mina=100)),,, u2(usd=100, mina=100),,, u3(usd=80, mina=0, f1<-(usd=20,c=100,mina=100))
+rescue party swaps for futures f1. implies $0.70 price
+    mina price'=$0.70
+    u1(d=50, c=0, f1->(usd=20,c=100,mina=100)),,, u2(usd=100, mina=100),,, u3(usd=80 , mina=0, f1<-(usd=20,c=100,mina=100))
+ -> u1(d=50, c=100)                           ,,, u2(usd=70 , mina=200),,, u3(usd=130, mina=0)
+
+
+
+
+conclusion2
+u2 determines price by either 1) who he rescuded from liquiation or (??? / mina gained)
+ or. if expired, then price is less than expiry price
+ if not expired, then price is greater than
+
+conclusion1 , if price was $0.70
+u1 same
+u2 100+70 -> 70+140 
+   50% earnings
+u3 100+70 -> 130+0
+   24% decrease
+
+nickgeoca@gmail.com
+I am coding a collateralized debt position (CDP) on Ethereum. Current CDP designs use a price oracle to set the asset price on-chain. This works but has a weakness of relying on a centralized exchange to set the asset price onchain. I am looking for a better way than using a price oracle to know the asset price. Can you think of an approach that is onchain only?
+
+One approach could be to use a decentralized exchange (DEX) as the source of price information. In this setup, the asset price could be determined by the latest trade on the DEX. This would ensure that the price information is on-chain and decentralized, eliminating the reliance on a centralized price oracle. The challenge would be to ensure that the DEX has sufficient liquidity and trading activity for the specific asset to provide a reliable price. Additionally, you would need to consider the trade-off between real-time price information and the delay in updating the price on-chain.
+
+nickgeoca@gmail.com
+Thank you. I agree to some extent. However, the limitation here is that someone can use a flash loan to heavily manipulate the price within a transaction. Is it possible to treat the liquidations as a swap? In a sense, it is like the collateral is swapped instead of liquidated.
+
+Yes, it's possible to treat the liquidations as a swap. In this setup, instead of liquidating the collateral, you would execute a swap with another party in exchange for the value of the collateral. This would effectively transfer the ownership of the collateral from the CDP owner to the counterparty. The price of the swap would be determined by the market and could be influenced by a number of factors, including supply and demand, interest rates, and the creditworthiness of the CDP owner.
+
+However, this approach also has its own challenges. One of the biggest challenges would be to ensure that there is enough liquidity in the market to facilitate these swaps. Additionally, you would need to consider the potential for market manipulation, as well as the risk of counterparty default. It's also important to note that this approach would likely introduce additional complexity to the CDP system, as it would require the implementation of a swap mechanism and the management of counterparty risk.
+
+nickgeoca@gmail.com
+This is true. Perhaps price manipulation can be remedied by creating futures out of the swapped (or liquidated) assets? If the price of the asset is manipulated to be very low, then in the future a party can trade those contracts. In theory, this does two things. First, it penalizes the price manipulator. Second, it restores collateral back to the party that got liquidated.
+
+Creating futures out of the swapped (or liquidated) assets is a possible solution to address price manipulation. By trading futures contracts, the market can discover a more accurate price for the underlying asset, as the price of the futures contract reflects the market's expectations for the future price of the asset. If the price of the asset is manipulated to be very low, then the futures price would likely reflect a higher price, potentially penalizing the price manipulator and restoring collateral to the party that got liquidated.
+
+However, this approach also has its own challenges. One of the main challenges would be to establish a robust and trustworthy futures market for the specific asset, as well as ensuring that there is enough liquidity to facilitate the trading of these futures contracts. Additionally, you would need to consider the potential for market manipulation in the futures market, as well as the risk of counterparty default. It's also important to note that this approach would likely introduce additional complexity to the CDP system, as it would require the implementation of a futures market mechanism.
+
+nickgeoca@gmail.com
+Can you think of any relevant code to create the futures aspect of this? This might be challenging so feel free to keep it simple if you like. Thank you.
+
+The creation of a futures market on the Ethereum blockchain can be implemented using smart contracts. Here's a high-level overview of how it can be done:
+
+    Define the futures contract: The smart contract would define the terms of the futures contract, including the underlying asset, the expiration date, the price formula, and the settlement mechanism.
+
+    Implement the futures exchange: The smart contract would also implement the functionality of a futures exchange, allowing users to place orders to buy or sell futures contracts.
+
+    Facilitate order matching: The smart contract would match buyers and sellers of futures contracts, executing trades and updating the ledger to reflect the current state of the market.
+
+    Handle margin and settlement: The smart contract would also handle margin requirements, automatically executing margin calls and liquidations as necessary to ensure that the market remains in a state of balance.
+
+    Implement market manipulation safeguards: To address the potential for market manipulation, you may also want to implement various safeguards, such as price banding or circuit breakers, to prevent excessive price swings and ensure the stability of the market.
+
+Of course, this is just a high-level overview, and there are many technical and design challenges involved in implementing a fully functional and secure futures market on the Ethereum blockchain. However, by using smart contracts, you can take advantage of the trust and transparency offered by the blockchain to create a decentralized and tamper-proof futures market.
