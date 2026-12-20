@@ -1,4 +1,4 @@
-"""One-shot collateral exchange experiment. Run python3 cdp5.py [--test].
+"""One-shot collateral exchange experiment. Run python3 experiments/000-matching-collateral/cdp.py [--test].
 
 U3 posts C MINA and a USD deposit B = quote * C. The rest of debt D
 is reserved in U3's wallet so expiry can always burn D. U2 may buy U3's
