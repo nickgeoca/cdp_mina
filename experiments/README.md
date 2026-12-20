@@ -1,8 +1,8 @@
 # How we investigate CDP Fold together
 
-**Plan one experiment at a time.** Keep future ideas as questions. The [main README](../README.md) holds the bigger investigation.
+**Plan one experiment at a time.** Keep [future ideas](ideas.md) as questions. The [main README](../README.md) holds the bigger investigation.
 
-[Current proposal · Matching collateral](000-matching-collateral/README.md)
+[Completed experiment · 000 · Matching collateral](000-matching-collateral/README.md)
 
 1. **Human + AI · Pick a question.** Either of us can bring an observation, challenge an assumption or ask for a second opinion.
 2. **AI · Propose the smallest useful test.** Start the experiment README with a **Human TL;DR**. Explain the situation, what we expect to learn, why it matters and what the test can't tell us. End with one question for the human.

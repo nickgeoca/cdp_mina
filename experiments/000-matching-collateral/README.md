@@ -10,7 +10,7 @@ Keep the fixed rule as a baseline and test whether rescue is reliable enough to 
 
 ## Observe
 
-In the [original example](../../cdp), the borrower ends up with the same 100 MINA and $50 debt. The rescuer pays a net $30 for the liquidator’s 100 MINA. The example leaves two choices open. How should that purchase price be set, and what happens if nobody buys?
+In the [original example](../../originals/cdp), the borrower ends up with the same 100 MINA and $50 debt. The rescuer pays a net $30 for the liquidator’s 100 MINA. The example leaves two choices open. How should that purchase price be set, and what happens if nobody buys?
 
 ## Question
 

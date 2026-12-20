@@ -1,54 +1,50 @@
 # CDP Fold
 
-> Can a decentralized lending protocol discover the value of its collateral through financially binding disagreements between participants, while maintaining solvency without an external price oracle?
+**An ongoing investigation into whether borrowers can be protected from incorrect liquidations without an external price oracle.**
 
-The [original MINA example](cdp) asks what happens if a liquidator has to put up as much MINA as the borrower pledged. A rescuer could buy the liquidator’s MINA and restore the borrower’s collateral and debt. The liquidator would then bear the cost of undervaluing the collateral.
+Imagine borrowing $50 against 100 MINA. Someone claims your collateral has fallen far enough in value to liquidate your loan. What if they had to put 100 MINA of their own up for sale first?
 
-This is a research hypothesis. The [prior-art review](prior-art.md) compares it with Frankencoin and related mechanisms. The experiments below explore different ways to settle that disagreement.
+In the [original proposal](originals/cdp), a third party can buy the challenger’s MINA and leave your loan intact. If the challenger offered too low a price, they bear the loss. The hard part is making sure someone will act when the loan really is in trouble.
 
-## Research priorities
+## Scientific method
 
-| Research area | Question | Priority |
-|---|---|---|
-| Price discovery | What can an enforceable trade tell us about collateral value? | Highest |
-| Liquidation economics | Can we reward necessary liquidations and make mistakes costly and reversible? | Highest |
-| CDP architecture | Can we account for many positions efficiently using exponential price tiers? | High |
+> Observe → Question → Hypothesis → Experiment → Analysis → Conclusion
 
-Study price discovery and liquidation incentives together first. A protocol may only need to determine whether collateral value crosses a threshold. That would still leave the question of how to discover a market price.
+### Observe
 
-## What would count as success?
+A collateralized debt position (CDP) lets someone borrow against an asset. A falsely low price can trigger a sale of a healthy borrower’s collateral. Waiting too long during a real crash can leave the collateral worth less than the debt.
 
-A single mechanism should satisfy all four properties under the same stated assumptions.
+[Frankencoin and related work](prior-art.md) show how participants can challenge a valuation with their own funds at risk. A purchase tells us that someone was willing to pay the offered price. Silence is harder to interpret.
 
-1. **Honest liquidation is profitable.** A liquidator can earn more than the cost of capital and execution by closing an unhealthy position. Identify who covers a shortfall if collateral is already worth less than the debt.
-2. **Incorrect liquidation is costly.** Challenging a healthy position creates an expected loss for the initiator, even when we combine the profits of accounts they control.
-3. **Rescue is profitable.** An independent participant can earn a net return by restoring a wrongly challenged borrower’s collateral and debt.
-4. **Assets are conserved and the system remains solvent.** Account for every transfer, mint and burn. Separately verify that outstanding obligations can be covered, including after a crash.
+### Question
 
-## What the current experiment tells us
+Can a lending protocol use financially binding disagreements to decide when to liquidate a loan and remain solvent without an external price oracle? Can those trades also reveal a market price?
 
-In [Experiment 000](experiments/000-matching-collateral/README.md), one rule sets the cost of buying the liquidator’s bond at four-thirds of the debt. For 100 MINA backing $50 of debt, that costs about $66.67.
+### Hypothesis
 
-- At **$0.60 per MINA**, the liquidator can pay $50 for $60 of collateral and earn $10.
-- At **$0.70 per MINA**, a rescuer can buy the liquidator’s 100 MINA for $66.67, earn about $3.33 and restore the original CDP.
-- At **$0.40 per MINA**, paying $50 for $40 of collateral loses $10. Who will volunteer to close the position?
+Requiring the challenger to post matching collateral could make an incorrect liquidation costly while rewarding a timely one. We want one set of rules to satisfy all four conditions together.
 
-These examples assume an informed, funded rescuer and zero transaction costs. Settlement never reads the market price. A rescue reveals willingness to buy at the specified price. Silence could mean the rescuer lacked funds or missed the deadline.
+1. Liquidators can profit from closing unhealthy loans.
+2. Challenging a healthy loan carries an expected loss, even across accounts controlled by the same person.
+3. Independent rescuers can profit by protecting borrowers from incorrect liquidation.
+4. The protocol accounts for all assets and can cover its obligations after a crash.
 
-**Next experiment:** let the liquidator and rescuer share a wallet, then compare their combined profit with the outcome when an independent rescuer competes. Repeat with limited funds and missed deadlines. Record whether the borrower was restored and how much debt remains uncovered.
+### Experiment
 
-Run the worked examples and tests with Python 3.
+[000 · Matching collateral](experiments/000-matching-collateral/README.md) compared three ways to price the challenger’s collateral. The simulation used one borrower, one liquidator and one rescuer. Settlement had no access to the market price.
 
-```sh
-python3 experiments/000-matching-collateral/cdp.py
-python3 experiments/000-matching-collateral/cdp.py --test
-```
+[How we run experiments](experiments/README.md) · [Open questions](experiments/ideas.md)
 
-## Architecture after the economics
+### Analysis
 
-Return to the [event history prototype](cdp.py) and [exponential tiers](cdp2.py) once the settlement rules are clear. Investigate aggregate debt and collateral per tier, constant-size price updates, lazy settlement and fixed-point arithmetic. Compare the results with a position-by-position ledger, especially when a price crosses many tiers at once.
+Only the rule that priced the challenger’s collateral at four-thirds of the debt rewarded liquidation in the intended range and deterred it above that range with an informed, funded rescuer.
 
-## Other experiments
+For the $50 loan at $0.70 per MINA, a challenger lost $3.33 if the rescuer acted and earned $20 otherwise. At that price, rescue must succeed **more than six times in seven** to make challenging the loan unprofitable. We have yet to measure how often rescuers can act. [See the payoff calculations](experiments/000-matching-collateral/README.md#analysis).
 
-- [cdp3.py](cdp3.py) and [SPEC.md](SPEC.md) explore a transferable buyback option after debt settlement.
-- [cdp4.py](cdp4.py) explores funded competing bids, position restoration and partial liquidation.
+### Conclusion
+
+Matching collateral can protect a healthy borrower under the assumptions tested. None of the three rules rewarded starting a liquidation once the collateral was worth less than the debt. Whether the protocol can stay solvent after a sudden crash remains open.
+
+## Research notebook
+
+The [working notes](notes.md) preserve the early reasoning. The [event history](originals/cdp.py) and [exponential tier](originals/cdp2.py) prototypes explore a separate question for later work. How can a price change affect many loans without updating every account individually?

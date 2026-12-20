@@ -1,40 +1,54 @@
-# Prior art for CDP Fold
+# Prior art for the original CDP designs
 
-**Frankencoin is the closest match to the [original MINA example](cdp).** Both put the challenger's own collateral up for sale. A third party can buy that collateral and protect the borrower’s position. The most useful comparison is what happens when nobody buys.
+**Frankencoin is the closest match to the rescue trade in [cdp](originals/cdp).** The two Python prototypes explore a separate question. How can a price change affect many loans without immediately writing to every borrower’s account?
 
-This review covers published research and protocol documentation. It does not establish who conceived an idea first or whether any particular implementation is novel.
-
-## Frankencoin and the original proposal
-
-The [Frankencoin thesis, chapter 2](https://app.frankencoin.com/thesis-frankencoin.pdf#page=32) records a conference version by Basile Maire and Luzius Meisser dated June 3, 2022. The comparison below uses the [current auction documentation](https://docs.frankencoin.com/positions/auctions.md). Individual implementation details may have changed since 2022.
-
-| Question | Frankencoin | CDP Fold |
+| Original file | Idea under study | Closest comparison reviewed |
 |---|---|---|
-| What does the challenger risk? | The challenger posts the same asset as the borrower for the amount challenged. | The original example puts up 100 MINA against 100 locked MINA, plus $20. [Experiment 000](experiments/000-matching-collateral/README.md) also reserves the remaining $30 of debt. |
-| How can someone defend the position? | Buy the challenger’s collateral at the position’s liquidation price during the fixed-price phase. | Buy the challenger’s MINA. The borrower keeps the original collateral and debt. The model tests three ways to set the purchase price. |
-| What if nobody defends it? | A declining-price auction offers the borrower’s collateral. The challenger recovers the corresponding posted collateral under the settlement rules. | The original notes leave expiry open. In Experiment 000, the challenger must pay the full debt and receives the borrower’s collateral plus their own bond back. |
-| Who bears a shortfall? | Settlement accounts for sale proceeds, challenger reward and assigned reserves. See [Frankencoin’s worked example](https://docs.frankencoin.com/reserve). | Once a proposal is funded, the challenger bears the loss on expiry. Nobody is required to initiate a losing proposal. |
+| [cdp](originals/cdp) | Put the challenger’s own MINA at risk so a third party can rescue the borrower. | Frankencoin’s collateral challenges |
+| [cdp.py](originals/cdp.py) | Reconstruct a borrower’s liquidation status from recorded events. | Liquity V1’s deferred accounting |
+| [cdp2.py](originals/cdp2.py) | Group borrowers by geometrically spaced thresholds and record when a group crosses one. | Uniswap V3 ticks and Curve LLAMMA bands |
 
-### Why the difference matters
+These comparisons describe overlap with published designs. They do not establish invention priority or novelty.
 
-Suppose 100 MINA backs $50 of debt and MINA trades at $0.40. A challenger in Experiment 000 would pay $50 for $40 of collateral on expiry. Reserving the full $50 guarantees payment **after a challenge starts**. It leaves open who would start one. Frankencoin separates the challenger from the eventual buyer and lets the auction price fall.
+## cdp · Who puts up the collateral?
 
-The [original notes](cdp) also distinguish the rescue trade from the market valuation. The rescuer spends $30 for 100 MINA. At a market price of $0.70, the rescuer gains $40. The trade itself only demonstrates willingness to pay $0.30 per MINA. Likewise, an unanswered offer may reflect a lack of capital or time. Neither outcome alone establishes a market price.
+In the [original example](originals/cdp#L3-L25), U1 owes $50 against 100 MINA. At a quoted $0.20 per MINA, U3 puts up $20 and 100 MINA. After U2 trades the claim, U1 has the original loan back. U2 has gained 100 MINA and spent $30 net. U3 has given up 100 MINA and gained $30 net.
 
-## Related mechanisms
+The notes ask whether the rescue implies a price of $0.70. The balances establish a purchase price of **$0.30 per MINA**. If MINA is worth $0.70 elsewhere, U2 gains $40 and U3 loses $40. The trade alone cannot tell us that outside price.
 
-| Work | What it shares with CDP Fold | Where the comparison ends |
+### Frankencoin comparison
+
+The [Frankencoin thesis, chapter 2](https://app.frankencoin.com/thesis-frankencoin.pdf#page=32) records a conference version by Basile Maire and Luzius Meisser dated June 3, 2022. The table uses the [current auction documentation](https://docs.frankencoin.com/positions/auctions.md). The rules may have changed since that presentation.
+
+| Feature | Original concept | Frankencoin |
 |---|---|---|
-| [Miqado, Qin et al. (2023)](https://arxiv.org/abs/2303.15162) | An outside participant can help a borrower avoid immediate liquidation. | A supporter tops up the position under a reversible call option. In Experiment 000 the rescuer buys the challenger’s collateral. |
-| [Curve LLAMMA](https://docs.curve.finance/developer/crvusd/llamma-explainer/) | Price bands and recovery as prices rebound are relevant to [cdp2.py](cdp2.py). | LLAMMA trades collateral against the borrowed asset across bands. The prototype groups positions by trigger price to track liquidation status. |
-| [Liquity V2](https://docs.liquity.org/v2-faq/borrowing-and-liquidations) | A borrower may retain equity after liquidation. | The borrower can claim remaining collateral after a penalty. Restoring the original debt and collateral is a different outcome. |
+| Oracle-independent liquidation | A goal in the notes. The price input remains open in cdp.py and explicit in cdp2.py. | Participants test a stored liquidation price through an auction. |
+| Liquidator risks own collateral | U3 can lose money by selling MINA below market value. | A bidder can buy the challenger’s collateral at the stored price. |
+| Matching collateral asset | U3 posts 100 MINA against U1’s 100 MINA. | The challenger supplies the same asset for the amount challenged. |
+| Third-party rescue | U2 trades the proposed claim. | A bidder buys the challenger’s asset during the fixed-price phase. |
+| Original borrower protected | The example restores U1’s debt and collateral. | A successful first-phase purchase leaves the defended portion of the position untouched. |
+| Transferable futures-like instrument | The notes propose trading a claim called f1. Its exact rights remain open. | The bidder purchases collateral directly. |
+| Liquidator commits USD alongside collateral | U3 contributes $20 in the example. | The challenge starts with collateral. Bidders supply the settlement currency. |
+| Exponential CDP tiers | cdp2.py groups accounts by threshold. | Each position has a stored liquidation price. |
+| Lazy liquidation accounting | The prototypes defer individual account checks. | The auction settles the challenged amount against a position. |
 
-## Which model is being compared?
+**What if nobody buys?** The notes speculate about what expiry reveals but leave the final balances unspecified. Frankencoin moves to a declining-price auction of the borrower’s collateral. Its [reserve documentation](https://docs.frankencoin.com/reserve) describes how the protocol handles settlement and losses. This is the main missing branch to specify before comparing solvency.
 
-- [cdp3.py](cdp3.py) and [SPEC.md](SPEC.md) settle the debt first and give the borrower a transferable buyback option. The spec’s reference to `cdp_ref.py` uses the earlier filename.
-- [cdp4.py](cdp4.py) uses a reference price, fully funded competing bids and partial sales. A healthy bid gives the borrower a temporary right to sell.
-- [Experiment 000](experiments/000-matching-collateral/README.md) returns to the matching MINA bond. The debt guarantee and three rescue prices are experimental choices. The original balances alone do not determine a general pricing rule.
+Two other designs help distinguish what a borrower keeps. In [Miqado (2023)](https://arxiv.org/abs/2303.15162), a supporter adds collateral to give the borrower time to recover. In [Liquity V2](https://docs.liquity.org/v2-faq/borrowing-and-liquidations), a liquidated borrower can claim surplus collateral after a penalty. In the MINA example, the borrower retains both the original collateral and the original debt.
 
-## What to compare next
+## cdp.py · When does an account reflect a liquidation?
 
-Use the same debt, collateral, price path and participant budgets for both Experiment 000 and a Frankencoin-style auction. Measure how often anyone initiates a challenge, how long capital stays locked, how much equity the borrower retains and who absorbs any loss. Include runs with no rescuer and runs where the challenger controls the rescuer. Count positions that nobody challenges alongside completed settlements.
+[liquidate() and user_collateral()](originals/cdp.py#L110-L132) separate recording a price from checking a borrower. The first appends a timestamped price. The second scans the borrower and price histories to determine whether the position crossed its threshold after its last update. A later price recovery can therefore leave a past liquidation visible.
+
+[Liquity V1](https://github.com/liquity/dev) also defers account-level work. It tracks cumulative redistribution amounts and per-position snapshots to calculate collateral and debt owed to surviving borrowers. The MINA prototype asks a different historical question — did this borrower cross a threshold at any point?
+
+The distinction matters for scaling. Appending a price is cheap, but reads still scan the event lists. The [earlier aggregation attempt](originals/cdp.py#L12-L33) also identifies the unresolved cost of totaling liquidated debt and collateral.
+
+## cdp2.py · Which accounts share a threshold?
+
+The [tier prototype](originals/cdp2.py#L97-L135) assigns a threshold of `l × f^a` to tier `a`. With the initial `f = 1.02`, adjacent thresholds differ by 2%. The [oracle update](originals/cdp2.py#L69-L83) walks linked tiers and records crossing times. A user compares the tier’s liquidation time with their own last update. Reopening a tier and clearing an individual borrower’s liquidation history are separate operations.
+
+- [Uniswap V3, section 6](https://blog.uniswap.org/whitepaper-v3.pdf#page=5) uses geometrically spaced ticks to track where liquidity becomes active. CDP tiers use the same spacing idea to group borrowers by liquidation eligibility.
+- [Curve LLAMMA](https://docs.curve.finance/developer/crvusd/llamma-explainer/) trades collateral across price bands as prices fall and can reverse those trades as prices recover. The prototype records changes in tier status and leaves the [liquidation swap](originals/cdp2.py#L86-L95) unfinished.
+
+The design shifts work from individual borrowers to crossed tiers. A large price jump may still require many tier updates. The open question is whether those timestamps can reproduce the event history model’s decisions while keeping aggregate debt and collateral accurate.
