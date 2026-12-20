@@ -4,9 +4,9 @@
 
 Imagine you borrow $50 against 100 MINA. Someone says your position should be liquidated. To act on that claim, they must put up 100 MINA of their own. A third party can buy their MINA and leave your loan intact. If nobody takes the offer, the challenger has to pay off your debt and take your MINA.
 
-We want to know whether this gives people a reason to challenge risky loans and leave healthy ones alone. A rule that scares everyone away could look safe while bad debt accumulates. One round can show who has an incentive to act, but it cannot establish that a whole lending market stays solvent.
+**Only the fixed price rule rewarded liquidation in the intended range and deterred it above that range.** That depended on an informed rescuer with enough cash. At $0.70 per MINA, the same challenge lost $3.33 when rescued and earned $20 when nobody could buy. Below $0.50, all three rules gave the liquidator a reason to walk away.
 
-**Proposed · [Review before running](../README.md).** Should we count a rule as successful if it rewards timely liquidation but nobody wants to act after the collateral falls below the debt?
+Keep the fixed rule as a baseline and test whether rescue is reliable enough to protect borrowers. [Review question](../README.md) — should the next experiment measure how often an independent rescuer can afford to act before the deadline?
 
 ## Observe
 
@@ -33,17 +33,54 @@ Use [cdp.py](cdp.py) for a single round with one borrower, one liquidator, one r
 5. **Trace the payoffs.** For each rule, vary quotes from $0.01 to $0.49 and market values from $0 to $1 per MINA in one-cent steps. Start with accurate beliefs. Then examine mistaken valuations and a missing or underfunded rescuer. Only the evaluation uses the market price to measure wealth.
 6. **Evaluate participation.** Derive each participant’s payoff on rescue and expiry. Compare the best available quote with abstention across the healthy, risky and insolvent ranges. Check conservation of MINA, USD burned against debt retired, and any remaining shortfall. Separate a funded settlement from the decision to initiate it.
 
-After review, run from the repository root.
+To reproduce the run from the repository root, use the model from commit `f311233` and the accompanying [participation analysis](analyze.py).
 
 ```sh
 python3 experiments/000-matching-collateral/cdp.py
 python3 experiments/000-matching-collateral/cdp.py --test
+python3 experiments/000-matching-collateral/analyze.py
 ```
 
 ## Analysis
 
-Pending the documented run.
+All eight tests passed. The payoff grid covered 14,847 combinations of three rules, 49 quotes and 101 market prices. The model checked MINA conservation, USD balances including burned funds, and debt retirement. Those checks apply to initiated challenges. The participation analysis separately asks whether anyone would initiate one.
+
+### Who gains from each outcome?
+
+Let `V` be the market value of 100 MINA, `D` the debt and `K` the price of the matching bond. Amounts below are changes in wealth. The borrower starts with signed equity `V − D`, so relief from negative equity counts as a gain even if no cash changes hands.
+
+| Outcome | Borrower | Rescuer | Liquidator |
+|---|---:|---:|---:|
+| No challenge | 0 | 0 | 0 |
+| Rescue | 0 | V − K | K − V |
+| Expiry | D − V | 0 | V − D |
+
+An informed, funded rescuer buys only when `V > K`. At equality the offer expires. That makes a challenge profitable exactly when `D < V ≤ K`. The deposit affects the outcome only through the choice of K because the liquidator commits the full debt under every rule.
+
+### Can the challenger choose a profitable quote?
+
+For each market price we took the most profitable of the 49 quotes and compared it with earning zero by abstaining. The ranges below include both endpoints on the one-cent grid.
+
+| Rule | MINA prices with a profitable challenge | Best challenge at $0.70 | Interpretation |
+|---|---|---:|---|
+| D − B | None | −$21.00 | Even a timely challenge loses money. |
+| D + B | $0.51–$0.99 | +$20.00 | A larger deposit can price the rescuer out of a healthy loan. |
+| 4D/3 | $0.51–$0.66 | −$3.33 | The quote cannot change the rescue price. |
+
+The original $0.20 quote under D − B reproduced the $40 transfer from liquidator to rescuer at $0.70. The best available quote under that rule was $0.01, which reduced the loss to $21. A voluntary liquidator would decline both.
+
+Under D + B, a $0.20 quote makes the bond cost exactly $70. The rescuer breaks even and abstains, so the liquidator pays $50 for $70 of collateral. A $0.21 quote makes rescue strictly unprofitable and produces the same result.
+
+### Where the fixed rule breaks down
+
+- **Missing capital.** At $0.70, a rescuer with $100 bought the bond for $66.67 and restored the loan. A rescuer with $66 could not. The borrower lost $20, just as when the rescuer was offline.
+- **Mistaken valuation.** When the rescuer believed MINA was worth $0.80 but it was worth $0.20, they lost $46.67. The restored loan still owed $50 against $20 of collateral.
+- **No willing liquidator.** At $0.40 the fixed rule would cost the liquidator $10 on expiry. Abstaining leaves a $10 shortfall. Across all rules the largest unchallenged shortfall was $50 at a zero market price.
+
+The first case gives a threshold for the next test. At $0.70, let `r` be the probability of rescue. The liquidator’s expected profit is `20 × (1 − r) − (10/3) × r`. Rescue must succeed **more than 6 times in 7** to make this challenge strictly unprofitable. This is a calculation for one price and zero fees. The experiment did not measure real rescue frequency.
 
 ## Conclusion
 
-Pending analysis and joint review.
+The fixed rule supports the hypothesis for solvent positions with an informed, funded and independent rescuer. It rewards liquidation between debt and maintenance value and makes a challenge above maintenance costly. At exactly the maintenance value, the rescuer abstains and liquidation is profitable.
+
+None of the rules gives a voluntary liquidator a profit below debt value. A fully funded challenge guarantees repayment once initiated, but the protocol still needs a way to cover losses when nobody acts. The experiment establishes neither market-wide solvency nor a reliable market price.
