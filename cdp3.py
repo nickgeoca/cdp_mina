@@ -1,3 +1,6 @@
+
+# DeepSeek V4.1 Flash 1214 attempt at improving it
+
 """cdp_ref.py -- chain-agnostic reference model for a futures-rescue CDP (v0).
 
 Core idea
